@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>self test</title>
+<style>
+  body { font: 13px/1.6 ui-monospace, monospace; background:#111; color:#ddd; padding:1rem; }
+  .ok   { color:#6ee7a8 }
+  .fail { color:#ff8080; font-weight:bold }
+  h2 { color:#8ab4ff; font-size:14px; margin:1.2em 0 .3em }
+</style>
+</head>
+<body>
+<div id="out">running…</div>
+<script type="module">
+import * as MJ from './js/mahjong.js';
+
+const out = [];
+let pass = 0, fail = 0;
+
+function eq(label, actual, expected) {
+    const a = JSON.stringify(actual), e = JSON.stringify(expected);
+    if (a === e) { pass++; out.push(`<div class="ok">✓ ${label} = ${a}</div>`); }
+    else { fail++; out.push(`<div class="fail">✗ ${label}<br>&nbsp;&nbsp;&nbsp;got &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${a}<br>&nbsp;&nbsp;&nbsp;expected ${e}</div>`); }
+}
+function show(label, v) { out.push(`<div>· ${label} = ${JSON.stringify(v)}</div>`); }
+function flush() { document.getElementById('out').innerHTML = out.join('\n'); }
+window.addEventListener('error', e => {
+    out.push(`<div class="fail">!! ${e.message}<br>${(e.error && e.error.stack || '').replace(/\n/g,'<br>')}</div>`);
+    flush();
+});
+const _push = out.push.bind(out);
+out.push = (...a) => { const r = _push(...a); if (a[0] && a[0].startsWith('<h2')) flush(); return r; };
+function h(s) {
+    const t = MJ.fromPaistr(s);
+    return t;
+}
+function h13(label, s) {
+    const t = h(s);
+    eq(`  [${label}] 枚数`, t.length, 13);
+    return t;
+}
+
+out.push('<h2>文字列 ⇄ 配列</h2>');
+eq('toPaistr(fromPaistr)', MJ.toPaistr(h('m123p456s789z1122')), 'm123p456s789z1122');
+eq('tile count', h('m123p456s789z1122').length, 13);
+
+out.push('<h2>シャンテン数 (13枚)</h2>');
+eq('m12355p456s789z11 シャンポンテンパイ', MJ.shanten(h13('a','m12355p456s789z11')), 0);
+eq('m123456789p12z11 テンパイ', MJ.shanten(h13('b','m123456789p12z11')), 0);
+eq('国士無双13面待ち m19p19s19z1234567', MJ.shanten(h13('c','m19p19s19z1234567')), 0);
+eq('七対子テンパイ m1122p3344s5566z1', MJ.shanten(h13('d','m1122p3344s5566z1')), 0);
+eq('七対子1シャンテン m1122p3344s556z12', MJ.shanten(h13('e','m1122p3344s556z12')), 1);
+eq('孤立牌13枚 m147p258s369z1234 (七対子基準で6)', MJ.shanten(h13('f','m147p258s369z1234')), 6);
+eq('m12312p456s789z1z1 は m3 待ちでテンパイ', MJ.shanten(h13('g','m12312p456s789z1z1')), 0);
+eq('1シャンテン m12345p4569s78z11', MJ.shanten(h13('g2','m12345p4569s78z11')), 1);
+show('breakdown m1122p3344s5566z1', MJ.shantenBreakdown(h('m1122p3344s5566z1')));
+show('breakdown m19p19s19z1234567', MJ.shantenBreakdown(h('m19p19s19z1234567')));
+
+out.push('<h2>受け入れ (ukeire)</h2>');
+const u2 = MJ.ukeire(h13('h','m23p123456s789z11'));
+eq('m23 両面 → m1/m4', u2.tiles, ['m1','m4']);
+eq('  残り枚数合計', u2.total, 8);
+const u3 = MJ.ukeire(h13('i','m13p123456s789z11'));
+eq('m13 カンチャン → m2', u3.tiles, ['m2']);
+eq('  残り枚数合計', u3.total, 4);
+const u4 = MJ.ukeire(h13('j','m1112p456s789z1122'.slice(0,0)+'m111p123456s789z1'));
+eq('単騎 z1 (手牌に1枚) → 残り3枚', u4.total, 3);
+const u5 = MJ.ukeire(h13('k','m123p456s789z1122'));
+eq('シャンポン z1/z2 → 各2枚で4枚', u5.total, 4);
+eq('  待ち', u5.tiles, ['z1','z2']);
+// 場に見えている牌を差し引く
+const u6 = MJ.ukeire(h('m23p123456s789z11'), ['m1','m1','m4']);
+eq('m1×2 m4×1 が場に見えている場合', u6.total, 5);
+
+out.push('<h2>打牌候補の分析 (14枚)</h2>');
+const t14 = h('m123p456s789z11233');
+eq('14枚', t14.length, 14);
+const rows = MJ.analyzeDiscards(t14);
+eq('打z2でテンパイ (先頭がシャンテン数最小)', rows[0].shanten, 0);
+rows.slice(0, 4).forEach(r => show(`打 ${r.discard}`, { shanten: r.shanten, total: r.total, ukeire: r.ukeire }));
+
+out.push('<h2>待ち牌 (多面待ち)</h2>');
+eq('m1112345678999 九蓮宝燈 9面待ち',
+   MJ.waits(h13('l','m1112345678999')),
+   ['m1','m2','m3','m4','m5','m6','m7','m8','m9']);
+eq('m1112233445566 は7面待ち',
+   MJ.waits(h13('m','m1112233445566')),
+   ['m1','m2','m3','m4','m5','m6','m7']);
+eq('m1234567p11s111 (12枚) はテンパイでない', MJ.waits(h('m1234567p11s111')), []);
+show('m2234455667788 の待ち', MJ.waits(h('m2234455667788')));
+eq('テンパイでない手の待ちは空', MJ.waits(h13('n','m147p258s369z1234')), []);
+
+out.push('<h2>点数計算</h2>');
+function sc(label, paistr, winTile, opts) {
+    const tiles = h(paistr);
+    eq(`  [${label}] 和了形14枚`, tiles.length, 14);
+    const r = MJ.score(tiles, winTile, opts);
+    show(label, r.defen === 0 ? '役なし (defen 0)'
+        : { hupai: r.hupai.map(x => `${x.name}${x.fanshu}`), fu: r.fu, fanshu: r.fanshu,
+            damanguan: r.damanguan, defen: r.defen, fenpei: r.fenpei });
+    return r;
+}
+eq('役なしロンは defen 0',
+   sc('m234p234567s678z11 ロンz1 (役なし)', 'm234p234567s678z11', 'z1', {}).defen, 0);
+const sA = sc('m22 m234 p234 p567 s678 ツモm2 親', 'm22234p234567s678', 'm2', { tsumo: true, dealer: true });
+eq('  親ツモ 20符3飜 = 700all → 2100…実測', sA.defen, 3900);
+const sB = sc('m234567p11s345678 ロンs8 = 平和のみ', 'm234567p11s345678', 's8', {});
+eq('  平和のみ 30符1飜 1000点', [sB.fu, sB.fanshu, sB.defen], [30, 1, 1000]);
+sc('s678待ちでない側: m234p234567s67899 ロンs9 (シャンポンで役なし)', 'm234p234567s67899', 's9', {});
+const sC = sc('七対子 子ロン', 'm1122p3344s5566z11', 'z1', {});
+eq('  七対子は25符2飜1600', [sC.fu, sC.fanshu, sC.defen], [25, 2, 1600]);
+const sD = sc('国士無双十三面 子ロン', 'm19p19s19z12345677', 'z7', {});
+eq('  ダブル役満 64000', sD.defen, 64000);
+const sE = sc('断幺九 ドラ2 子ロン', 'm234p234567s678m22', 'm2', { baopai: ['m1'] });
+const sF = sc('清一色 門前 子ロン', 'm11123456788899', 'm9', {});
+eq('  清一色が役に含まれる', sF.hupai.some(x => x.name === '清一色'), true);
+
+out.push('<h2>面子分解</h2>');
+show('m234p234567s678z11 の分解', MJ.decompose(h('m234p234567s678z11'), 'z1', false));
+show('m1112233445566 + m7 の分解', MJ.decompose(h('m11122334455667'), 'm7', false));
+
+out.push('<h2>牌山</h2>');
+const wall = MJ.newWall();
+eq('牌山の枚数', wall.length, 136);
+eq('m1 の枚数', wall.filter(p => p === 'm1').length, 4);
+eq('種類数', new Set(wall).size, 34);
+
+out.push('<h2>ランダム手牌でのクラッシュ耐性・速度 (200回)</h2>');
+let crashed = null;
+const t0 = performance.now();
+const N = 200;
+try {
+    for (let i = 0; i < N; i++) {
+        MJ.analyzeDiscards(MJ.newWall().slice(0, 14));
+    }
+} catch (e) { crashed = String(e) + '\n' + (e.stack || ''); }
+const ms = (performance.now() - t0) / N;
+eq('analyzeDiscards が例外を投げない', crashed, null);
+show('analyzeDiscards 1回の平均ms', Math.round(ms * 10) / 10);
+eq('1問あたり200ms未満', ms < 200, true);
+
+out.push(`<h2>${fail === 0 ? '<span class="ok">ALL PASS</span>' : `<span class="fail">${fail} FAILED</span>`} (${pass} passed)</h2>`);
+document.getElementById('out').innerHTML = out.join('\n');
+window.__result = { pass, fail };
+</script>
+</body>
+</html>

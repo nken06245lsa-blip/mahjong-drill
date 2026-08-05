@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>modes self test</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { padding: 1rem; font-size: 13px; }
+  pre { white-space: pre-wrap; font: 12px/1.6 ui-monospace, monospace; }
+  .ok { color: #6ee7a8 } .fail { color: #ff8080; font-weight: 700 }
+</style>
+</head>
+<body>
+<pre id="out">running…</pre>
+<script type="module">
+import * as shantenMode from './js/modes/shanten.js';
+import * as ukeireMode  from './js/modes/ukeire.js';
+import * as scoreMode   from './js/modes/score.js';
+import * as waitMode    from './js/modes/wait.js';
+import { shanten, waits, analyzeDiscards, score, removeOne } from './js/mahjong.js';
+
+const MODES = [shantenMode, ukeireMode, scoreMode, waitMode];
+const N = 150;
+const lines = [];
+let fail = 0;
+
+function bad(msg) { fail++; lines.push(`<span class="fail">✗ ${msg}</span>`); }
+
+for (const mode of MODES) {
+    const t0 = performance.now();
+    const tagCount = {};
+    let handSizes = new Set();
+
+    for (let i = 0; i < N; i++) {
+        let q;
+        try { q = mode.generate(); }
+        catch (e) { bad(`${mode.meta.id} generate() が例外: ${e.message}\n${e.stack}`); break; }
+
+        // 共通の不変条件
+        if (!q.hand || !q.hand.length) bad(`${mode.meta.id}: hand が空`);
+        if (!q.choices || q.choices.length < 2) bad(`${mode.meta.id}: 選択肢が2未満`);
+        if (!q.correct || !q.correct.length) bad(`${mode.meta.id}: 正解が空`);
+        const values = new Set(q.choices.map(c => String(c.value)));
+        for (const c of q.correct) {
+            if (!values.has(String(c))) bad(`${mode.meta.id}: 正解 ${c} が選択肢に無い (hand=${q.hand.join('')})`);
+        }
+        if (new Set(q.choices.map(c => String(c.value))).size !== q.choices.length) {
+            bad(`${mode.meta.id}: 選択肢が重複`);
+        }
+        handSizes.add(q.hand.length);
+        for (const t of (q.tags || [])) tagCount[t] = (tagCount[t] || 0) + 1;
+
+        // 解説が例外なく描画できるか
+        try {
+            const node = q.explain();
+            if (!(node instanceof Node)) bad(`${mode.meta.id}: explain() が Node を返さない`);
+            document.createElement('div').append(node);
+        } catch (e) {
+            bad(`${mode.meta.id} explain() が例外: ${e.message}\n${e.stack}`);
+        }
+
+        // モード固有の検算（ライブラリを直接呼び直して一致を見る）
+        if (mode === shantenMode) {
+            if (q.hand.length !== 13) bad('shanten: 13枚でない');
+            if (shanten(q.hand) !== q.correct[0]) bad('shanten: 正解がライブラリと不一致');
+        }
+        if (mode === ukeireMode) {
+            if (q.hand.length !== 14) bad('ukeire: 14枚でない');
+            const rows = analyzeDiscards(q.hand);
+            const minS = rows[0].shanten;
+            const pool = rows.filter(r => r.shanten === minS);
+            const best = pool[0];
+            if (String(best.discard) !== String(q.correct[0])) {
+                bad(`ukeire: 正解 ${q.correct[0]} が最善 ${best.discard} と不一致`);
+            }
+            // 選択肢は全て同じシャンテン数になる打牌であること
+            for (const c of q.choices) {
+                const s = shanten(removeOne(q.hand, c.value));
+                if (s !== minS) bad(`ukeire: 選択肢 ${c.value} の打牌後シャンテン ${s} ≠ ${minS}`);
+            }
+        }
+        if (mode === waitMode) {
+            if (q.hand.length !== 13) bad('wait: 13枚でない');
+            if (shanten(q.hand) !== 0) bad('wait: テンパイでない');
+            const w = waits(q.hand).join(',');
+            if (w !== q.correct.join(',')) bad(`wait: 正解 ${q.correct} ≠ ${w}`);
+            if (q.correct.length < 2) bad('wait: 多面待ちになっていない');
+            if (!q.multi) bad('wait: 複数選択になっていない');
+            const suits = new Set(q.hand.map(p => p[0]));
+            if (suits.size !== 1) bad(`wait: 一色でない (${[...suits]})`);
+        }
+        if (mode === scoreMode) {
+            if (q.hand.length !== 14) bad('score: 14枚でない');
+            if (q.correct[0] == null || q.correct[0] <= 0) bad(`score: 正解が不正 ${q.correct[0]}`);
+            if (!q.aside) bad('score: 条件パネルが無い');
+        }
+    }
+
+    const ms = ((performance.now() - t0) / N).toFixed(1);
+    lines.push(`<b>${mode.meta.id}</b>  ${N}問 / 1問あたり ${ms}ms  手牌枚数=${[...handSizes]}`);
+    lines.push(`   内訳: ` + Object.entries(tagCount).sort()
+        .map(([k, v]) => `${mode.tagLabel ? mode.tagLabel(k) : k}:${v}`).join('  '));
+}
+
+lines.push('');
+lines.push(fail === 0 ? `<span class="ok">ALL PASS (${MODES.length}モード × ${N}問)</span>`
+                      : `<span class="fail">${fail} FAILED</span>`);
+document.getElementById('out').innerHTML = lines.join('\n');
+window.__result = { fail };
+</script>
+</body>
+</html>

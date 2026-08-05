@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "static",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["/Users/nishihiraken/Downloads/Clode 麻雀/.claude/serve.py"],
+      "port": 8765
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <!-- 白 (Haku)。元の CC0 素材は白牌を無地で表現しているが、クイズでは
+       他の牌や裏牌と区別しづらいため、日本の一般的な牌にならって枠を描く。 -->
+  <g fill="none" stroke="#19328c" stroke-linejoin="round">
+    <rect x="62" y="94" width="176" height="212" rx="12" stroke-width="14"/>
+    <rect x="88" y="120" width="124" height="160" rx="7" stroke-width="7"/>
+  </g>
+</svg>

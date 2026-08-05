@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:www.npmjs.com)",
+      "Bash(curl -s https://registry.npmjs.org/@kobalab/majiang-core)",
+      "Bash(python3 -c ' *)",
+      "Bash(curl -s \"https://api.github.com/repos/FluffyStuff/riichi-mahjong-tiles\")",
+      "Bash(curl -s \"https://api.github.com/repos/FluffyStuff/riichi-mahjong-tiles/git/trees/master?recursive=1\")",
+      "Bash(sort -k2)",
+      "Bash(curl -s \"https://raw.githubusercontent.com/FluffyStuff/riichi-mahjong-tiles/master/LICENSE\")",
+      "Bash(curl -s \"https://raw.githubusercontent.com/FluffyStuff/riichi-mahjong-tiles/master/README.md\")",
+      "Bash(mkdir -p \"/Users/nishihiraken/Downloads/Clode 麻雀/js/vendor\")",
+      "Bash(python3 -)",
+      "Bash(python3 -c \"import os;print\\(os.getcwd\\(\\)\\)\")",
+      "Bash(echo \"exit=$?\")",
+      "Bash(python3 -c \"import PIL; print\\('PIL', PIL.__version__\\)\")",
+      "Bash(python3 -c \"import zlib,struct; print\\('zlib ok'\\)\")",
+      "mcp__claude-in-chrome__list_connected_browsers",
+      "mcp__claude-in-chrome__switch_browser",
+      "mcp__claude-in-chrome__navigate",
+      "mcp__claude-in-chrome__file_upload",
+      "Bash(curl -s -o /dev/null -w \"status=%{http_code}\\\\n\" https://tangerine-shortbread-8cfe9c.netlify.app/)",
+      "Bash(curl -s https://tangerine-shortbread-8cfe9c.netlify.app/)",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__computer",
+      "mcp__claude-in-chrome__find",
+      "mcp__claude-in-chrome__read_page",
+      "Bash(cd \"/Users/nishihiraken/Downloads/Clode 麻雀\" && git status 2>&1 | head -5; echo \"---ssh---\"; ls -la ~/.ssh 2>&1)",
+      "Bash(ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_mahjong -N \"\" -C \"mahjong-drill-deploy\" -q)",
+      "Bash(cat)",
+      "Bash(chmod 600 ~/.ssh/config)",
+      "Bash(ssh -o StrictHostKeyChecking=accept-new -T git@github.com)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git rm *)",
+      "Bash(git commit -q -m ' *)",
+      "Bash(git branch *)"
+    ]
+  }
+}
